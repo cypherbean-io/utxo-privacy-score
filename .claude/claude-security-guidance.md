@@ -7,13 +7,21 @@
 ## Data handling
 - Never log request bodies, `email`, `password`, `token`, or any `*_secret` field at any
   level.
-- TODO: point at your data-classification doc and name the fields that must be redacted.
+- `SPEC.md` section 4 says what data the app touches and for how long. A coin (`txid:vout`), its
+  transactions, Bitcoin addresses, amounts and the result stay in memory: never in a file, a log, an
+  error text or a panic message. Only the server's IP address and port, and its certificate, are
+  saved.
 - Read server messages into typed structs, never into `serde_json::Value`: 32 MB of JSON, the
   limit for one answer, can take 3 GB of memory as a `Value`.
 
 ## Authorization
-- TODO: state the authorization invariant, e.g. "every route under /admin calls
-  requireRole('admin') before any data access" or "object lookups scope by tenant".
+- The app has no accounts. What it must check is the server: no request is sent before the server
+  has shown exactly the picked certificate and proved that it holds the private key. A way to skip
+  this check is a finding.
+- The app connects only to the address the user entered, and only after the address rule in
+  `crates/electrum/src/address.rs` accepted it. It never looks up a name.
+- The page can call only the five commands in `SPEC.md` 3.1. A sixth command, a Tauri plugin or a
+  `capabilities/` folder is a finding.
 
 ## Cryptography
 - Token and signature comparison uses a constant-time function, never `===` or `==`.
