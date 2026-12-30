@@ -454,7 +454,7 @@ One `/slice` session and one pull request each. The test names are the first to 
 has the edge cases that go with them. Until S10, checks that don't exist yet count as missing, so
 scores read "At most N".
 
-- [ ] **S1: Connect with your certificate** — enter `127.0.0.1:50002`, pick your server's
+- [x] **S1: Connect with your certificate** — enter `127.0.0.1:50002`, pick your server's
   certificate, and see the server's name or why it was refused. Loopback addresses only.
   - Depends on: none
   - Tests: "connects when the server has the picked certificate", "refuses a different
@@ -530,6 +530,11 @@ scores read "At most N".
   attestations. The README covers installing and verifying them, preparing the server, and the rules
   and their limits. The attesting job needs `id-token: write`, which `.claude/rules/ci.md` allows
   only for cloud roles; approving this spec approves that one exception.
+  - Licences: each installer includes the licence texts of the third-party packages in it, because
+    most of these licences require that. The packages in 3.8 bring in others under licences that 3.8
+    doesn't name: BSD-3-Clause (`subtle`, parts of `aws-lc-sys`, `brotli`), Unicode-3.0 (the `icu`
+    packages) and MPL-2.0 (`option-ext`, which also requires saying where to get its source code).
+    Checked at S1; check again here.
   - Depends on: S3, S6, S10
   - Tests: "each installer installs and the app starts", "a tag that differs from the app's version
     is refused", `zizmor`

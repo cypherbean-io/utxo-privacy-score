@@ -14,9 +14,11 @@ label {
   margin-bottom: 0.5rem;
 }
 
-.row {
-  display: flex;
-  gap: 0.5rem;
+input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 1.25rem;
 }
 
 input,
@@ -25,6 +27,12 @@ button {
   padding: 0.5rem 0.75rem;
 }
 
-input {
-  flex: 1;
+input[type="file"] {
+  padding-inline: 0;
+}
+
+/* Some answers hold a command to copy, with its line breaks. */
+#answer {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

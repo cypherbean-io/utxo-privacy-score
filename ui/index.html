@@ -10,10 +10,10 @@
     <main>
       <h1>Server</h1>
       <label for="address">Address of your Electrum server</label>
-      <div class="row">
-        <input id="address" type="text" autocomplete="off" spellcheck="false" />
-        <button id="connect" type="button">Connect</button>
-      </div>
+      <input id="address" type="text" autocomplete="off" spellcheck="false" />
+      <label for="certificate">Its certificate file</label>
+      <input id="certificate" type="file" />
+      <button id="connect" type="button">Connect</button>
       <p id="answer" role="status"></p>
     </main>
   </body>
