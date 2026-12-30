@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+
+  "plansDirectory": "./plans",
+
+  "permissions": {
+    "disableBypassPermissionsMode": "disable",
+
+    "deny": [
+      "Edit(~/.claude/**)",
+      "Read(~/.claude/.credentials.json)",
+      "Edit(//etc/claude-code/**)",
+      "Read(~/.ssh/**)",
+      "Edit(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.config/gh/**)",
+      "Read(~/.config/gcloud/**)",
+      "Read(~/.azure/**)",
+      "Read(~/.kube/**)",
+      "Read(~/.docker/config.json)",
+      "Read(~/.git-credentials)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.netrc)",
+      "Read(~/.npmrc)",
+      "Read(~/.pypirc)",
+      "Read(.env)",
+      "Read(.env.local)",
+      "Read(.env.*.local)",
+      "Read(.env.production)",
+      "Read(.env.prod)",
+      "Read(.env.staging)",
+      "Read(.env.stage)",
+      "Read(secrets/**)",
+      "Read(*.pem)",
+      "Read(*.key)",
+      "Read(*.p12)",
+      "Read(id_rsa)",
+      "Read(id_ed25519)",
+      "Edit(//etc/**)",
+      "Edit(~/.bashrc)",
+      "Edit(~/.bash_profile)",
+      "Edit(~/.bash_login)",
+      "Edit(~/.profile)",
+      "Edit(~/.zshrc)",
+      "Edit(~/.zprofile)",
+      "Edit(~/.zshenv)",
+      "Edit(~/.gitconfig)",
+      "Edit(~/.local/bin/**)",
+      "Edit(~/bin/**)",
+      "Edit(~/.nvm/**)",
+      "Bash(sudo *)",
+      "Bash(su *)",
+      "Edit(//**/.git/hooks/**)",
+      "Edit(//**/.git/config)",
+      "Bash(chmod 777 *)",
+      "mcp__github__merge_pull_request",
+      "mcp__github__enable_pr_auto_merge",
+      "mcp__github__push_files",
+      "mcp__github__create_or_update_file",
+      "mcp__github__delete_file"
+    ],
+
+    "allow": [
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(npm test *)",
+      "Bash(npm run test *)",
+      "Bash(npm run lint *)",
+      "Bash(npm run typecheck *)",
+      "Bash(npm run build *)",
+      "Bash(pytest *)",
+      "Bash(uv run pytest *)",
+      "Bash(ruff check *)",
+      "Bash(ruff format *)",
+      "Bash(mypy *)",
+      "Bash(go test *)",
+      "Bash(go vet *)",
+      "Bash(go build *)",
+      "Bash(cargo test *)",
+      "Bash(cargo check *)",
+      "Bash(cargo clippy *)",
+      "Bash(cargo build *)"
+    ],
+
+    "ask": [
+      "Edit(//**/.claude/settings*.json)",
+      "Edit(//**/.claude/hooks/**)",
+      "Edit(//**/.claude/stop-checks)",
+      "Edit(//**/.claude/scaffold-manifest)",
+      "Edit(//**/.gitleaksignore)",
+      "Edit(//**/.gitleaks.toml)",
+      "Edit(//**/.mcp.json)",
+      "Edit(//**/CODEOWNERS)",
+      "Bash(npm publish *)",
+      "Bash(docker push *)",
+      "Bash(docker * push)",
+      "Bash(docker * push *)",
+      "Bash(docker * --push)",
+      "Bash(docker * --push *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh release *)",
+      "Bash(gh repo delete *)"
+    ]
+  },
+
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/bash",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/session-start.sh"],
+            "timeout": 600
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/bash",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/protect-files.sh"],
+            "timeout": 15,
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/bash",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/protect-reads.sh"],
+            "timeout": 15,
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/bash",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-bash.sh"],
+            "timeout": 15,
+            "onFailure": "block"
+          },
+          {
+            "type": "command",
+            "command": "/bin/bash",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/scan-secrets.sh"],
+            "timeout": 120,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/bash",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/format.sh"],
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/bash",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/stop-check.sh"],
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  },
+
+  "enabledPlugins": {
+    "security-guidance@claude-plugins-official": true
+  }
+}
