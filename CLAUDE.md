@@ -121,3 +121,4 @@ section, and push only when the user asks.
   Change both together.
 - The window test needs `Xvfb`, `tauri-driver` and `WebKitWebDriver`, and fails without them. It runs
   on Linux only.
+- On Linux, `crates/electrum/tests/connect.rs` needs `strace`, and fails without it.

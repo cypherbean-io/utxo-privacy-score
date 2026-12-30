@@ -462,7 +462,7 @@ scores read "At most N".
     picked certificate", "refuses a version 1 certificate and says how to make a new one",
     "refuses any address but loopback before connecting", "gives up on a silent or endless server"
   - Done when: these pass, and the driven window connects to the scripted server and names it
-- [ ] **S2: Allow tunnel addresses** — home network, WireGuard and Tailscale addresses work;
+- [x] **S2: Allow tunnel addresses** — home network, WireGuard and Tailscale addresses work;
   public ones and names are refused.
   - Depends on: S1
   - Tests: "accepts both ends of every private range", "refuses the addresses just outside",

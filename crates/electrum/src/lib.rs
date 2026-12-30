@@ -38,7 +38,7 @@ impl Default for Limits {
 /// anything the person typed or the server sent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refusal {
-    /// Not `IP:port`, or not on this computer.
+    /// Not `IP:port`, or neither on this computer nor in a private range.
     Address,
     /// The file is not a certificate in PEM format, or none was picked.
     NoCertificate,
@@ -69,8 +69,13 @@ impl fmt::Display for Refusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::Address => {
-                "Enter your server's IP address and port, like 127.0.0.1:50002. This version \
-                 connects only to this computer: 127.0.0.0 to 127.255.255.255, [::1] or localhost."
+                "Enter your server's IP address and port, like 192.168.1.10:50002 or \
+                 [fd00::1]:50002. The app doesn't look up names and doesn't connect to public \
+                 addresses. It accepts:\n\n\
+                 This computer: 127.x.x.x, [::1] or localhost\n\
+                 Home network or WireGuard: 10.x.x.x, 172.16.x.x to 172.31.x.x, 192.168.x.x, \
+                 [fc...] or [fd...]\n\
+                 Tailscale: 100.64.x.x to 100.127.x.x, or [fd...]"
             }
             Self::NoCertificate => {
                 "Pick your server's certificate file. It is a text file with the line \
