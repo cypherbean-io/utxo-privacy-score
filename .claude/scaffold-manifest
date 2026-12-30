@@ -1,0 +1,37 @@
+# Written by init-claude-repo.sh. The SHA-256 of each file as the scaffold last
+# wrote it, so --upgrade can tell your edits from its own content. Commit this file.
+# Do not edit it by hand, except to delete a line so --upgrade restores that file.
+# scaffold-version: 2026.12.23.6
+# stack: app
+# codeowners: @cypherbean-io
+# minimal: no
+9090d11f5d8f67e0d8bec9c65325793b566f7b42512c829e70d7b8519c9b56b1  .claude/SETTINGS-NOTES.md
+e36a9ae7387fb10fc2573d2b9c7ee633c9c8f463a2197a80f8d7cc8703983168  .claude/agents/security-reviewer.md
+deaecc52ec8fe91baf8116668665958369ac358764871f78ebb6c22598d8c177  .claude/agents/verifier.md
+7e4ae382d6da68cf368b9a85c737a449764c827bba7fa111d1402a9671b8042d  .claude/claude-security-guidance.md
+49131a8313a343710cb02206ccd2aaf9faecff1d2d157c89e435ed1b3a33b8c6  .claude/cloud-setup.sh
+99bc946700e7ce7369cb500bf47f089ce9b1202671b49a31c1a6cf391b785c9b  .claude/hooks/format.sh
+6155917d484796a7155066434c9694efab84e95b6b9b5076743c5a60d69aaff3  .claude/hooks/guard-bash.sh
+0f90eac4fd9c1d913ecea9449c27635a1e0d8dfb1c288b86933c61d24e366ca7  .claude/hooks/protect-files.sh
+b012e133c2ab0c01b300522cf5f55027de0ea8b5d8c1fb650926b6285ac152ae  .claude/hooks/protect-reads.sh
+18b8e6e4d15eb2af627535315e4b92d3ca6e8cde139d3e4eb51c6f6d5f338b32  .claude/hooks/scan-secrets.sh
+db401a9754d85c2803057eeb28e69cb0ae39265d65c00ddc4f4a3b9da09556a9  .claude/hooks/session-start.sh
+ccae1cbb488057d4a65b6a0019d5d8df278a09a01545ca229622e95ee93c8e8c  .claude/hooks/stop-check.sh
+f5deb0cbe0b56afa662ff8c5f5540d611b22283dbdb0668255d388b6d1500c76  .claude/rules/ci.md
+c6b56e46a6db92afba5402e6c237fb5bd74afe4476267cf97e34e34cba975d9f  .claude/rules/dependencies.md
+bbce4688cc2285b7a25274b4776229ced299665d7ce56382ab66f7fb9376c4f8  .claude/rules/secrets.md
+441b6b2579f8da13a05e384838b9becc3390625046e18aa0c55743e999390742  .claude/rules/testing.md
+ab14116223d47287a1ad9b40fc13be05f8f00e2b2a473dc6684646db9c002a51  .claude/security-patterns.json
+56f8821f71bd0ca030ea7743d92b9f1d6ccc551f7f6f71c8c48e9560f5b65039  .claude/settings.json
+161774d38c4e12a667d73313da06184dd7d44b663b73b6bf9b0aaeeffaf0e4a4  .claude/settings.local.json.example
+83fae44b3dd1e1a847d08ca30156ff2c9c27225adff99e50e0c798b68453928a  .claude/skills/commit/SKILL.md
+a86f2721b76c469b8039a53d07c2207a5ba65607f1f170ebea8e6da3a598d442  .claude/skills/deep-research/SKILL.md
+3622fd6a956d8ada65af3cfcd046ef77945859b876f1d1aed78d996acf1dcfed  .claude/skills/kickoff/SKILL.md
+3f16f54fcff74aada29e1bfa0a934a72b25817decaf925e057b726aad24f55bb  .claude/skills/ship/SKILL.md
+bc6fd2388dfd7b21983ad400aa6a04b69d185b9affab7200e335b8f308364a2e  .claude/skills/slice/SKILL.md
+5d96bb518ee922c18025ac5730843abe647026311668b1314ac2456fc57d9582  .claude/skills/spec/SKILL.md
+573d20b17ccc592572f48b5265bf6609adf01ced6c7f728fbd48b1bc22590283  .github/CODEOWNERS
+5efb81d88d044a26890cf0e35ea1aff878cc21fbbd94b57886eff9ed44a5da17  .github/dependabot.yml
+52677ddf9306e611ed424b024937c6571088ecbb80ec824734db4f4742b32d07  .github/pull_request_template.md
+35c18170c3d704e79d759a13ebff5cb5d2fe94e9a34b968f9812398cdbbf49d0  .mcp.json.example
+35028a9ce5fac55e57472df9596ad40ebc3d19319a70d88dbd4349cf74bf866b  docs/specs/README.md
