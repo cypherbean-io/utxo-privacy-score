@@ -237,7 +237,7 @@ fn refuses_any_other_address_before_connecting() {
 
 #[test]
 fn refuses_names_without_looking_them_up() {
-    // That none is looked up shows in the next test.
+    // `a_refused_address_causes_no_connection_and_no_lookup` shows that none is looked up.
     let identity = Identity::new();
     for name in ["example.com", "localhost.example.com", "node.local", "node"] {
         for typed in [format!("{name}:50002"), name.to_owned()] {
