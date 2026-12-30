@@ -7,8 +7,6 @@
 # on your machine, and has to ask in a cloud session. STOP_CHECKS=off pauses the hook: in the
 # env of .claude/settings.local.json for one machine, or in a cloud environment's variables.
 #
-# Examples. Replace with this repo's commands from the CLAUDE.md Commands table.
-# npm run typecheck
-# npm run lint
-# npm run test -- --changed
-# zizmor .github/workflows docs/ci
+# Once there are workflows: zizmor .github/workflows
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
