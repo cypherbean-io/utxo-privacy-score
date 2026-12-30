@@ -350,7 +350,8 @@ Cloud sessions need these lines in the environment's setup script, after the con
 1. The app connects only to the one server you saved. No name lookups, update checks, telemetry or
    links that open a browser.
 2. Nothing about a coin reaches the disk or a log.
-3. Missing or contradictory data never makes a score look better.
+3. Missing data is never hidden: the score then reads "At most N" and names what is missing.
+   Contradictory data counts against the coin or ends the check.
 
 **Data touched**
 
