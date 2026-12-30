@@ -9,6 +9,10 @@
 # Everything comes from package registries. GitHub's proxy can refuse downloads from the
 # releases page of a repository that isn't attached to the session.
 #
+# Claude may add a tool here without asking when this project's cloud sessions need one: a
+# pinned version, public for at least 7 days. The user approved that for this file (CLAUDE.md,
+# Guardrails). The environment runs its own copy, so a change here has to reach it too.
+#
 # A script that exits non-zero can stop the session from starting, so failures only warn.
 # Anyone who can use the environment can read this script: no secrets here.
 set -u
@@ -25,8 +29,16 @@ warn() { echo "cloud-setup: $1 did not install" >&2; }
 # the setting without saying so, and the image had npm 10.9 in December 2026.
 # ( npm install -g npm@11 || warn npm ) &
 
-# Anything else the project needs that the VM lacks, for example:
-# ( apt-get update && apt-get install -y shellcheck || warn shellcheck ) &
+# The system web view that Tauri builds against, its test driver, a hidden screen for the window
+# test, and strace to list connections
+( apt-get update && apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev \
+  webkit2gtk-driver librsvg2-dev libxdo-dev strace xvfb || warn webkit ) &
+
+# Drives the window in tests (tests/harness)
+( /root/.cargo/bin/cargo install tauri-driver --version 2.2.0 --locked || warn tauri-driver ) &
+
+# Checks Cargo.lock for known vulnerabilities (.claude/rules/dependencies.md)
+( /root/.cargo/bin/cargo install cargo-audit --version 0.23.0 --locked || warn cargo-audit ) &
 
 wait
 exit 0

@@ -92,6 +92,10 @@ section, and push only when the user asks.
   none. `gh pr` and `gh issue` fail: they use GraphQL, which the session's proxy refuses.
 - The user has no shell on this VM. When the cloud environment needs a change (a variable,
   a domain, the setup script), say exactly what to enter in its settings.
+- A tool that the VM lacks and later sessions need goes into `.claude/cloud-setup.sh`, with a pinned
+  version that has been public for at least 7 days. The whole script has to finish within about
+  five minutes. The environment runs its own copy: after pushing, propose the file's text as its
+  setup script, or give it to the user to paste.
 
 ## Guardrails
 
@@ -101,7 +105,10 @@ section, and push only when the user asks.
   private key. Read `.env.example` for variable *names* only.
 - Do not add a dependency without asking first. Justify it and check its transitive
   footprint.
-- Do not edit `.github/workflows/**` or `.claude/**` without an explicit request.
+- Do not edit `.github/workflows/**` or `.claude/**` without an explicit request. One exception,
+  which the user approved for all sessions: update `.claude/cloud-setup.sh` without asking when the
+  cloud environment needs another tool. It covers no other file, no new project dependency, and not
+  the environment's own settings.
 
 ## Gotchas
 

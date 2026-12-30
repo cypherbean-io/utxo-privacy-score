@@ -334,8 +334,8 @@ Dependabot and in `.cargo/config.toml`:
 global-min-publish-age = "7 days"
 ```
 
-Cloud sessions need these lines in the environment's setup script, after the contents of
-`.claude/cloud-setup.sh` and before its `wait`:
+Cloud sessions need these lines in the environment's setup script. They are part of
+`.claude/cloud-setup.sh`, which holds the complete script:
 
 ```bash
 ( apt-get update && apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev \
