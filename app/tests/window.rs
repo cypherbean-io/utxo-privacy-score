@@ -4,19 +4,26 @@
 use std::fs;
 use std::path::Path;
 
-use harness::Window;
+use harness::{Identity, Server, Window};
 
 #[test]
-fn pressing_connect_shows_the_answer() {
-    let home = Path::new(env!("CARGO_TARGET_TMPDIR")).join("pressing_connect_shows_the_answer");
+fn connects_to_the_server_with_the_picked_certificate_and_names_it() {
+    let home = Path::new(env!("CARGO_TARGET_TMPDIR")).join("connects_and_names_it");
     let _ = fs::remove_dir_all(&home); // left over from the last run
+    fs::create_dir_all(&home).expect("create the app's home folder");
+    let identity = Identity::new();
+    let server = Server::named(&identity, "Scripted 1.0");
+    let certificate = home.join("server.crt");
+    fs::write(&certificate, identity.pem()).expect("write the certificate file");
     let window = Window::open(Path::new(env!("CARGO_BIN_EXE_utxo-privacy-score")), &home);
 
-    window.type_into("#address", "127.0.0.1:50002");
+    window.type_into("#address", &server.address());
+    // Typing a path is how WebDriver picks a file.
+    window.type_into("#certificate", certificate.to_str().expect("a plain path"));
     window.click("#connect");
 
     assert_eq!(
         window.wait_for_text("#answer"),
-        "This version can't connect to a server yet."
+        "Connected to Scripted 1.0."
     );
 }

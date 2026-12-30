@@ -454,7 +454,7 @@ One `/slice` session and one pull request each. The test names are the first to 
 has the edge cases that go with them. Until S10, checks that don't exist yet count as missing, so
 scores read "At most N".
 
-- [ ] **S1: Connect with your certificate** — enter `127.0.0.1:50002`, pick your server's
+- [x] **S1: Connect with your certificate** — enter `127.0.0.1:50002`, pick your server's
   certificate, and see the server's name or why it was refused. Loopback addresses only.
   - Depends on: none
   - Tests: "connects when the server has the picked certificate", "refuses a different

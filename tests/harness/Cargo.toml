@@ -1,6 +1,6 @@
 [package]
 name = "harness"
-description = "Test tool: opens the real app on Linux and drives its window"
+description = "Test tools: a scripted Electrum server, and a driver for the app's window on Linux"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,6 +9,8 @@ publish.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+rcgen = { version = "0.14.12", default-features = false, features = ["aws_lc_rs", "pem"] }
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 serde_json = "1.0.157"
 
 [lints]

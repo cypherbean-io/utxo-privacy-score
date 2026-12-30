@@ -1,10 +1,117 @@
 //! The connection to your own Electrum server: address rule, certificate, TLS, the seven calls
 //! and their limits (`SPEC.md` 3.2). No files in here.
 
-/// Connects to the server at `address` and says how it went, in words for the window.
-///
-/// Slice S1 builds this. Until then the answer is the same for every address, and nothing
-/// connects.
-pub fn connect(_address: &str) -> String {
-    "This version can't connect to a server yet.".to_owned()
+mod address;
+mod certificate;
+mod connection;
+
+use std::fmt;
+use std::time::Duration;
+
+pub use connection::Connection;
+
+/// Connects to the server at `address` (`IP:port`) if it has exactly the certificate in
+/// `certificate`, the text of a PEM file.
+pub fn connect(address: &str, certificate: &str, limits: Limits) -> Result<Connection, Refusal> {
+    let address = address::parse(address).ok_or(Refusal::Address)?;
+    let certificate = certificate::read(certificate)?;
+    Connection::open(address, certificate, limits)
 }
+
+/// How much one answer may take.
+#[derive(Clone, Copy, Debug)]
+pub struct Limits {
+    pub answer_time: Duration,
+    pub answer_bytes: u64,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            answer_time: Duration::from_secs(60),
+            answer_bytes: 32_000_000,
+        }
+    }
+}
+
+/// Why there is no connection. Its text is what the window shows (`SPEC.md` 3.5). It never repeats
+/// anything the person typed or the server sent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refusal {
+    /// Not `IP:port`, or not on this computer.
+    Address,
+    /// The file is not a certificate in PEM format, or none was picked.
+    NoCertificate,
+    CertificateTooLarge,
+    /// The file holds a private key.
+    PrivateKey,
+    /// The TLS library can't check this certificate's key.
+    UnusableCertificate,
+    NothingAnswers,
+    /// Accepts the connection, then says nothing or hangs up.
+    SilentPort,
+    /// Answers, but not with TLS.
+    NoTls,
+    /// TLS, but no version or method in common.
+    Tls,
+    /// Another certificate, or no proof of the picked one's key.
+    NotYourServer,
+    /// No Electrum protocol 1.4.
+    Protocol,
+    TooSlow,
+    TooLong,
+    CutOff,
+    /// Not JSON, or not what was asked for.
+    Nonsense,
+}
+
+impl fmt::Display for Refusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Address => {
+                "Enter your server's IP address and port, like 127.0.0.1:50002. This version \
+                 connects only to this computer: 127.0.0.0 to 127.255.255.255, [::1] or localhost."
+            }
+            Self::NoCertificate => {
+                "Pick your server's certificate file. It is a text file with the line \
+                 -----BEGIN CERTIFICATE----- in it."
+            }
+            Self::CertificateTooLarge => {
+                "That file is too large for a certificate. Pick your server's certificate file, \
+                 up to 64 kB."
+            }
+            Self::PrivateKey => {
+                "That file holds a private key, which should stay on your server. Pick the file \
+                 with only the certificate. The app kept nothing from this one."
+            }
+            Self::UnusableCertificate => {
+                "The app can't check this certificate's key. That is so for version 1 \
+                 certificates. Make a new one on your server, then pick cert.pem here:\n\n\
+                 openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 3650 \
+                 -subj \"/O=electrum\" \\\n  -keyout key.pem -out cert.pem"
+            }
+            Self::NothingAnswers => "Nothing answers there. Is your tunnel running?",
+            Self::SilentPort => {
+                "Something accepts connections there, but never answers. Is your tunnel running, \
+                 and is this your server's TLS port?"
+            }
+            Self::NoTls => "This port does not use TLS. Use your server's TLS port, often 50002.",
+            Self::Tls => {
+                "This port uses TLS, but no secure connection came about. The app needs TLS 1.2 \
+                 or 1.3."
+            }
+            Self::NotYourServer => "This is not the server you picked the certificate for.",
+            Self::Protocol => {
+                "Your server refused version 1.4 of the Electrum protocol, the one this app speaks."
+            }
+            Self::TooSlow => "Your server took too long to answer.",
+            Self::TooLong => "Your server's answer was too long, so the app stopped reading it.",
+            Self::CutOff => "The connection ended in the middle of an answer.",
+            Self::Nonsense => {
+                "Your server sent something the app can't read. Is it an Electrum server?"
+            }
+        })
+    }
+}
+
+impl std::error::Error for Refusal {}
