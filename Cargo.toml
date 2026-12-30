@@ -1,0 +1,16 @@
+[workspace]
+resolver = "3"
+members = ["app", "crates/*", "tests/harness"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/cypherbean-io/utxo-privacy-score"
+publish = false
+# An older cargo may not know the cooldown in .cargo/config.toml and would ignore it. With this
+# line it stops instead.
+rust-version = "1.100"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"

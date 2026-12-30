@@ -1,10 +1,14 @@
-# TODO: PROJECT NAME
+# UTXO privacy score
 
 <!-- Target: under 200 lines. If it grows past that, move topics into
      .claude/rules/<topic>.md with `paths:` frontmatter so they load on demand.
      HTML comments like this one are stripped before Claude sees the file. -->
 
-TODO: one paragraph. What this project is, who uses it, what it must never do.
+A desktop app (Tauri 2, Rust, plain HTML and JavaScript) for people who run their own Bitcoin node.
+You paste one coin. The app asks your own Electrum server about it and shows a score out of 100 for
+how hard that coin is to link to your other coins, with the reasons. It must never ask anyone but
+that server, keep anything about a coin, or hide that it could not check something. `SPEC.md` holds
+the design and the slices.
 
 ## Commands
 
@@ -12,13 +16,14 @@ TODO: one paragraph. What this project is, who uses it, what it must never do.
 
 | Task | Command |
 | --- | --- |
-| Install | `TODO` |
-| Dev server | `TODO` |
-| Test (all) | `TODO` |
-| Test (single file) | `TODO` |
-| Lint | `TODO` |
-| Typecheck | `TODO` |
-| Build | `TODO` |
+| Install | `cargo fetch --locked` |
+| Run the app | `cargo run --locked -p utxo-privacy-score` |
+| Test (all) | `cargo test --workspace --locked` |
+| Test (single file) | `cargo test --locked -p utxo-privacy-score --test window` |
+| Lint | `cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings` |
+| Typecheck | `cargo check --workspace --all-targets --locked` |
+| Build | `cargo build --release --locked -p utxo-privacy-score --features tauri/custom-protocol` |
+| Audit | `cargo audit` |
 
 Prefer running a single test file over the whole suite while iterating.
 
@@ -28,14 +33,31 @@ Prefer running a single test file over the whole suite while iterating.
      invariants that must hold, and places where the code misleads. Not a directory
      listing or an architecture tour: Claude reads the tree itself. -->
 
-- TODO: the one or two invariants that must never be violated
-- TODO: decisions with their reason (e.g. which error helper, why not library X)
-- TODO: misleading code: a pattern that is everywhere but must not be copied
+Three rules that always hold (`SPEC.md` section 4):
+
+1. The app connects only to the one server the user saved. No name lookups, update checks,
+   telemetry or links that open a browser.
+2. Nothing about a coin reaches the disk or a log. Error texts never contain a coin, an address or
+   an amount.
+3. Missing data is never hidden: the score then reads "At most N" and names what is missing.
+   Contradictory data counts against the coin or ends the check.
+
+Decisions:
+
+- `crates/score` has no network, files or clock, so its rules can be tested without a server.
+  `crates/electrum` has no files.
+- `app/` has no `capabilities/` folder and no plugins. That is what keeps Tauri's built-in commands
+  out of the page's reach. Don't add either.
+- `ui/` uses no npm, and places text with `textContent`, never as HTML. Rust builds every
+  answer the window shows.
+- The packages in `SPEC.md` 3.8 are approved. Each enters `Cargo.toml` with the slice that first
+  uses it.
+- `tests/harness` speaks WebDriver itself: a client library would be one more dependency.
 
 ## Conventions
 
-- TODO: naming, error handling, module style — only where it differs from the
-  language default.
+- `unsafe` is forbidden in every crate. Clippy warnings are errors.
+- A new crate takes its version, edition and lints from the workspace, like the others.
 
 ## Workflow
 
@@ -70,6 +92,10 @@ section, and push only when the user asks.
   none. `gh pr` and `gh issue` fail: they use GraphQL, which the session's proxy refuses.
 - The user has no shell on this VM. When the cloud environment needs a change (a variable,
   a domain, the setup script), say exactly what to enter in its settings.
+- A tool that the VM lacks and later sessions need goes into `.claude/cloud-setup.sh`, with a pinned
+  version that has been public for at least 7 days. The whole script has to finish within about
+  five minutes. The environment runs its own copy: after pushing, propose the file's text as its
+  setup script, or give it to the user to paste.
 
 ## Guardrails
 
@@ -79,11 +105,19 @@ section, and push only when the user asks.
   private key. Read `.env.example` for variable *names* only.
 - Do not add a dependency without asking first. Justify it and check its transitive
   footprint.
-- Do not edit `.github/workflows/**` or `.claude/**` without an explicit request.
+- Do not edit `.github/workflows/**` or `.claude/**` without an explicit request. One exception,
+  which the user approved for all sessions: update `.claude/cloud-setup.sh` without asking when the
+  cloud environment needs another tool. It covers no other file, no new project dependency, and not
+  the environment's own settings.
 
 ## Gotchas
 
 <!-- Append here whenever a correction has to be given twice. Over time this becomes
      the highest-signal part of the file. -->
 
-- TODO
+- A release build without `--features tauri/custom-protocol` still counts as a development build for
+  Tauri. The Build command above has it.
+- `rustfmt.toml` repeats the workspace's edition for the format hook, which doesn't read `Cargo.toml`.
+  Change both together.
+- The window test needs `Xvfb`, `tauri-driver` and `WebKitWebDriver`, and fails without them. It runs
+  on Linux only.

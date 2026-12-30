@@ -14,3 +14,8 @@ plans/
 *.key
 secrets/
 .mcp.local.json
+
+# --- Build output ---
+/target/
+/app/gen/
+/result

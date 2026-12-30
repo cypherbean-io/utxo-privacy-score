@@ -1,0 +1,4 @@
+# Dependency cooldown: cargo doesn't pick a release until it has been public this long.
+# .github/dependabot.yml has the same 7 days. See .claude/rules/dependencies.md.
+[registry]
+global-min-publish-age = "7 days"

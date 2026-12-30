@@ -15,6 +15,15 @@ updates:
     cooldown:
       default-days: 7
 
+  # Cargo.lock at the root covers every crate in the workspace. The same 7 days are in
+  # .cargo/config.toml.
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+
   # Add one entry per package ecosystem this repo uses, for example:
   # - package-ecosystem: "npm"    # or "pip", "uv", "gomod", "cargo", "bundler", ...
   #   directory: "/"

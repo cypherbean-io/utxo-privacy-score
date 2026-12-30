@@ -1,0 +1,12 @@
+[package]
+name = "score"
+description = "Scoring rules, the trace back, and the words for each finding"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true

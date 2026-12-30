@@ -1,0 +1,2 @@
+# For .claude/hooks/format.sh: rustfmt on a single file doesn't read the edition from Cargo.toml.
+edition = "2024"
