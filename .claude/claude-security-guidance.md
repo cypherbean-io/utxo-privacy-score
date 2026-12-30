@@ -8,6 +8,8 @@
 - Never log request bodies, `email`, `password`, `token`, or any `*_secret` field at any
   level.
 - TODO: point at your data-classification doc and name the fields that must be redacted.
+- Read server messages into typed structs, never into `serde_json::Value`: 32 MB of JSON, the
+  limit for one answer, can take 3 GB of memory as a `Value`.
 
 ## Authorization
 - TODO: state the authorization invariant, e.g. "every route under /admin calls
