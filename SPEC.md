@@ -469,7 +469,7 @@ scores read "At most N".
   - Tests: "accepts both ends of every private range", "refuses the addresses just outside",
     "refuses a public address written as IPv6", "refuses names without looking them up"
   - Done when: these pass, and `strace` shows no connection or name lookup for a refused address
-- [ ] **S3: Build and start on all three systems** — every pull request is built and tested on
+- [x] **S3: Build and start on all three systems** — every pull request is built and tested on
   macOS, Windows and Linux, and offers the app for download. The macOS build gets the free "ad-hoc"
   signature, which names nobody. Adds `.github/workflows/ci.yml`; this spec is the explicit request
   that CLAUDE.md asks for.
@@ -577,9 +577,19 @@ Checked on 2026-12-30 on a Linux cloud machine, with throwaway code that is not 
 | Bitcoin Core alone is not enough | `scantxoutset` found 1 of the 2 coins a reused address had received |
 | Only AppImage has unchecked downloads | source of `tauri-bundler` 2.11.1: `.deb` and `.rpm` download nothing, the Windows tools are checked by hash |
 
-**Not tested yet**, and where it will be: macOS and Windows, opening an unsigned download, and
-WebView2's settings and connections (S3); your own server and the speed through your tunnel (S3,
-S5); an expired certificate (S1); refusing to open another page (S4).
+Checked at S3 on 2026-12-31 by tests that are in the repository, on GitHub's machines: Ubuntu 24.04,
+macOS 26.7 on Apple silicon, and Windows Server 2025.
+
+| Claim | What was seen |
+| --- | --- |
+| The app runs on all three systems | the packed download started and stayed open; every test for that system passed |
+| It connects to nothing by itself | Linux and macOS: no connection. Windows: none by the app, one by WebView2, to `52.123.247.73:443`, which is [Microsoft's](https://learn.microsoft.com/en-us/microsoft-365/networking/urls-and-ip-address-ranges) |
+| The macOS build is signed ad hoc | `codesign` accepted the unpacked app and called its signature "adhoc" |
+
+**Not tested yet**, and where it will be: opening an unsigned download, and what the app shows after a
+"no" to the macOS permission (S3, by hand); WebView2's settings (no slice yet, S3 only saw its
+connections); your own server and the speed through your tunnel (S3, S5); an expired certificate (S1);
+refusing to open another page (S4).
 
 **More sources**: change signs from [round amounts](https://arxiv.org/pdf/2403.00523) and
 [unnecessary inputs](https://rd.springer.com/chapter/10.1007/978-3-030-78642-7_56); Tauri on
