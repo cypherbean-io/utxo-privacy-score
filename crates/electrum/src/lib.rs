@@ -48,6 +48,8 @@ pub enum Refusal {
     /// The TLS library can't check this certificate's key.
     UnusableCertificate,
     NothingAnswers,
+    /// The same on macOS, which may also have blocked the connection.
+    LocalNetwork,
     /// Accepts the connection, then says nothing or hangs up.
     SilentPort,
     /// Answers, but not with TLS.
@@ -96,6 +98,11 @@ impl fmt::Display for Refusal {
                  -subj \"/O=electrum\" \\\n  -keyout key.pem -out cert.pem"
             }
             Self::NothingAnswers => "Nothing answers there. Is your tunnel running?",
+            Self::LocalNetwork => {
+                "Nothing answers there. Is your tunnel running? If your server is on your home \
+                 network, macOS may be keeping the app from it. Allow the app in System Settings, \
+                 under Privacy & Security, Local Network, then connect again."
+            }
             Self::SilentPort => {
                 "Something accepts connections there, but never answers. Is your tunnel running, \
                  and is this your server's TLS port?"

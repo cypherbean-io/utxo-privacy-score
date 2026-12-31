@@ -14,8 +14,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-/// How long a window, an element or a text may take to appear.
-const PATIENCE: Duration = Duration::from_secs(20);
+use crate::{PATIENCE, wait_until};
 
 /// The key under which WebDriver returns an element: <https://www.w3.org/TR/webdriver2/#elements>
 const ELEMENT: &str = "element-6066-11e4-a52e-4f735466cecf";
@@ -104,7 +103,7 @@ impl Drop for Window {
 }
 
 /// A program and everything it starts in turn. Dropping it ends them all.
-struct Process(Child);
+pub(crate) struct Process(Child);
 
 impl Process {
     fn start(command: &mut Command) -> Self {
@@ -138,7 +137,7 @@ impl Drop for Process {
 }
 
 /// Starts a hidden screen and returns the name programs reach it by, such as `:1`.
-fn start_screen() -> (Process, String) {
+pub(crate) fn start_screen() -> (Process, String) {
     let mut screen = Process::start(
         Command::new("Xvfb")
             .args(["-displayfd", "1", "-screen", "0", "1280x800x24"])
@@ -156,22 +155,28 @@ fn start_screen() -> (Process, String) {
     (screen, format!(":{}", number.trim()))
 }
 
+/// Makes `command` draw on the screen called `display` and keep its files in `home`.
+pub(crate) fn live_on(command: &mut Command, display: &str, home: &Path) {
+    command
+        .env("DISPLAY", display)
+        .env("GDK_BACKEND", "x11")
+        .env_remove("WAYLAND_DISPLAY")
+        .env("HOME", home)
+        .env("XDG_CONFIG_HOME", home.join("config"))
+        .env("XDG_DATA_HOME", home.join("data"))
+        .env("XDG_CACHE_HOME", home.join("cache"));
+}
+
 /// Starts `tauri-driver`, which opens the app and passes commands on to its web view.
 fn start_driver(display: &str, home: &Path) -> (Process, u16) {
     let (port, native_port) = free_ports();
-    let mut driver = Process::start(
-        Command::new("tauri-driver")
-            .args(["--port", &port.to_string()])
-            .args(["--native-port", &native_port.to_string()])
-            .env("DISPLAY", display)
-            .env("GDK_BACKEND", "x11")
-            .env_remove("WAYLAND_DISPLAY")
-            .env("HOME", home)
-            .env("XDG_CONFIG_HOME", home.join("config"))
-            .env("XDG_DATA_HOME", home.join("data"))
-            .env("XDG_CACHE_HOME", home.join("cache"))
-            .stdout(Stdio::null()),
-    );
+    let mut command = Command::new("tauri-driver");
+    command
+        .args(["--port", &port.to_string()])
+        .args(["--native-port", &native_port.to_string()])
+        .stdout(Stdio::null());
+    live_on(&mut command, display, home);
+    let mut driver = Process::start(&mut command);
     wait_until("tauri-driver to answer", || {
         if let Ok(Some(status)) = driver.0.try_wait() {
             panic!("tauri-driver ended early ({status}). Is WebKitWebDriver installed?");
@@ -187,17 +192,6 @@ fn free_ports() -> (u16, u16) {
     let (a, b) = (listen(), listen());
     let port = |l: &TcpListener| l.local_addr().expect("its address").port();
     (port(&a), port(&b))
-}
-
-fn wait_until<T>(what: &str, mut check: impl FnMut() -> Option<T>) -> T {
-    let deadline = Instant::now() + PATIENCE;
-    loop {
-        if let Some(found) = check() {
-            return found;
-        }
-        assert!(Instant::now() < deadline, "gave up waiting for {what}");
-        sleep(Duration::from_millis(50));
-    }
 }
 
 fn request(port: u16, method: &str, path: &str, body: &Value) -> Value {

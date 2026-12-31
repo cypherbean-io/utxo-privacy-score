@@ -38,7 +38,7 @@ impl Connection {
     ) -> Result<Self, Refusal> {
         let deadline = Instant::now() + limits.answer_time;
         let tcp = TcpStream::connect_timeout(&address, limits.answer_time)
-            .map_err(|_| Refusal::NothingAnswers)?;
+            .map_err(|error| unanswered(error.kind()))?;
         // Requests are small and wait for their answer, so there is nothing to collect first.
         let _ = tcp.set_nodelay(true);
         let mut socket = Socket {
@@ -188,6 +188,17 @@ fn tls_config(certificate: CertificateDer<'static>) -> ClientConfig {
     config
 }
 
+/// Why no connection came about. macOS reports a connection that it blocked, because the person
+/// hasn't let the app use the local network, as one without a way to the host. The same goes for a
+/// server that is switched off, so it can't be told which one it was:
+/// <https://developer.apple.com/forums/thread/776552>
+fn unanswered(kind: ErrorKind) -> Refusal {
+    match kind {
+        ErrorKind::HostUnreachable if cfg!(target_os = "macos") => Refusal::LocalNetwork,
+        _ => Refusal::NothingAnswers,
+    }
+}
+
 /// Why reading or writing failed, for a server that has said something before.
 fn reason(error: &io::Error) -> Refusal {
     let tls_error = error
@@ -261,5 +272,38 @@ impl Write for Socket {
 
     fn flush(&mut self) -> io::Result<()> {
         self.tcp.flush()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::unanswered;
+    use crate::Refusal;
+    use std::io::ErrorKind;
+
+    #[test]
+    fn a_connection_that_macos_blocks_is_told_apart() {
+        let blocked = if cfg!(target_os = "macos") {
+            Refusal::LocalNetwork
+        } else {
+            Refusal::NothingAnswers
+        };
+        assert_eq!(unanswered(ErrorKind::HostUnreachable), blocked);
+        for other in [ErrorKind::ConnectionRefused, ErrorKind::TimedOut] {
+            assert_eq!(unanswered(other), Refusal::NothingAnswers, "{other}");
+        }
+    }
+
+    #[test]
+    fn a_blocked_connection_says_where_to_allow_it() {
+        let words = Refusal::LocalNetwork.to_string();
+        for part in [
+            "Is your tunnel running?",
+            "System Settings",
+            "Privacy & Security",
+            "Local Network",
+        ] {
+            assert!(words.contains(part), "{part} is not in: {words}");
+        }
     }
 }
