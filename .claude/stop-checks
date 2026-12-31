@@ -7,6 +7,7 @@
 # on your machine, and has to ask in a cloud session. STOP_CHECKS=off pauses the hook: in the
 # env of .claude/settings.local.json for one machine, or in a cloud environment's variables.
 #
-# Once there are workflows: zizmor .github/workflows
+# zizmor runs as in ci.yml. Its online part can't work in a cloud session: GitHub's proxy refuses it.
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
+zizmor --offline .github
