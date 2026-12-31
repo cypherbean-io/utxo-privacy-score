@@ -1,0 +1,127 @@
+# Builds and tests every pull request on Linux, macOS and Windows, and offers the app that was
+# tested as a download (SPEC.md, S3). The rules it follows are in .claude/rules/ci.md.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Each job asks for what it needs, which is no more than reading the code.
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A newer push to a pull request replaces the run before it. Every commit on main is checked.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Fixed, so that new Clippy lints don't fail a pull request that has nothing to do with them.
+  RUSTUP_TOOLCHAIN: 1.100.1
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: bash # on Windows too
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt
+      - name: Formatting
+        run: cargo fmt --all --check
+      - name: Known vulnerabilities
+        run: |
+          cargo install cargo-audit --version 0.23.0 --locked
+          cargo audit
+      - name: Workflows
+        run: pipx run zizmor==1.33.1 --offline .github
+
+  app:
+    name: ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: Linux
+            runner: ubuntu-24.04
+            download: utxo-privacy-score-linux-x86_64.tar.gz
+          - system: macOS
+            runner: macos-26 # Apple silicon
+            download: utxo-privacy-score-macos-arm64.tar.gz
+          - system: Windows
+            runner: windows-2025
+            download: utxo-privacy-score-windows-x86_64.exe
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      DOWNLOAD: ${{ matrix.download }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component clippy
+      - name: Install the web view and the test tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev \
+            webkit2gtk-driver librsvg2-dev libxdo-dev lsof strace xvfb
+          cargo install tauri-driver --version 2.2.0 --locked
+
+      - name: Lint
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Test
+        run: cargo test --workspace --locked
+
+      # A .tar.gz keeps the app executable, which GitHub's own .zip would not. Each step unpacks
+      # what it packed, so that the test after it starts what people download.
+      - name: Build and pack (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cargo build --release --locked -p utxo-privacy-score --features tauri/custom-protocol
+          tar -czf "$DOWNLOAD" -C target/release utxo-privacy-score
+          mkdir target/download
+          tar -xzf "$DOWNLOAD" -C target/download
+          echo "APP_TO_TEST=$PWD/target/download/utxo-privacy-score" >> "$GITHUB_ENV"
+      - name: Build and pack (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          cargo install tauri-cli --version 2.13.1 --locked
+          cargo tauri build --bundles app -- --locked
+          tar -czf "$DOWNLOAD" -C target/release/bundle/macos "UTXO privacy score.app"
+          mkdir target/download
+          tar -xzf "$DOWNLOAD" -C target/download
+          app="$PWD/target/download/UTXO privacy score.app"
+          codesign --verify --strict --verbose=2 "$app"
+          codesign --display --verbose=2 "$app" 2>&1 | grep -x 'Signature=adhoc'
+          plutil -extract NSLocalNetworkUsageDescription raw "$app/Contents/Info.plist"
+          echo "APP_TO_TEST=$app/Contents/MacOS/utxo-privacy-score" >> "$GITHUB_ENV"
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          cargo build --release --locked -p utxo-privacy-score --features tauri/custom-protocol
+          cp target/release/utxo-privacy-score.exe "$DOWNLOAD"
+          echo "APP_TO_TEST=$(cygpath -w "$PWD/$DOWNLOAD")" >> "$GITHUB_ENV"
+      - name: Start the download and list its connections
+        run: cargo test --locked -p utxo-privacy-score --test start -- --nocapture
+
+      - name: Offer the download
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ matrix.download }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
