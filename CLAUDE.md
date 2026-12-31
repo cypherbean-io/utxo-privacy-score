@@ -122,3 +122,9 @@ section, and push only when the user asks.
 - The window test needs `Xvfb`, `tauri-driver` and `WebKitWebDriver`, and fails without them. It runs
   on Linux only.
 - On Linux, `crates/electrum/tests/connect.rs` needs `strace`, and fails without it.
+- `app/tests/start.rs` starts the real app on every system. It needs `ps` and `lsof` on Linux and
+  macOS, and `Xvfb` on Linux. With `APP_TO_TEST` set to a full path it tests that file, not cargo's
+  build: CI names the download it just packed.
+- `ci.yml` pins Rust, `tauri-driver`, `cargo-audit` and `zizmor` by hand, because Dependabot doesn't
+  update them. `.claude/cloud-setup.sh` installs the same `tauri-driver` and `cargo-audit`: change
+  both together.

@@ -237,6 +237,7 @@ Every funding coin sits at its own address, used once, unless the example says o
 | The text is not `txid:vout` | "Paste a coin as transaction ID, colon, output number." |
 | The address is public, a name, or has no port | refused before connecting, with what is accepted |
 | Nothing answers | "Nothing answers there. Is your tunnel running?" |
+| macOS finds no way to the address, or blocked it | the same, and where to allow the app to use the local network |
 | The port does not use TLS | says so |
 | Another certificate, or no proof of its key | "This is not the server you picked the certificate for." The coin was not sent |
 | Protocol 1.4 refused, or an unknown network | says which |
