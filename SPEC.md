@@ -462,7 +462,7 @@ scores read "At most N".
     picked certificate", "refuses a version 1 certificate and says how to make a new one",
     "refuses any address but loopback before connecting", "gives up on a silent or endless server"
   - Done when: these pass, and the driven window connects to the scripted server and names it
-- [ ] **S2: Allow tunnel addresses** — home network, WireGuard and Tailscale addresses work;
+- [x] **S2: Allow tunnel addresses** — home network, WireGuard and Tailscale addresses work;
   public ones and names are refused.
   - Depends on: S1
   - Tests: "accepts both ends of every private range", "refuses the addresses just outside",
@@ -472,6 +472,13 @@ scores read "At most N".
   macOS, Windows and Linux, and offers the app for download. The macOS build gets the free "ad-hoc"
   signature, which names nobody. Adds `.github/workflows/ci.yml`; this spec is the explicit request
   that CLAUDE.md asks for.
+  - macOS permission: from macOS 15, an app needs the person's permission to connect to a local
+    network address ([TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)).
+    VPN addresses don't count as local. Add `NSLocalNetworkUsageDescription` to `Info.plist`, with a
+    sentence that says why the app asks. Check on a Mac what the app shows after a "no": "Nothing
+    answers there. Is your tunnel running?" would mislead. Found at S2.
+  - `strace` in CI: the Linux job has to install it, because `crates/electrum/tests/connect.rs` fails
+    without it. Found at S2.
   - Depends on: S2
   - Tests: on each system, "the app starts and stays open" and "the running app's connections are
     listed" (expected: none, but WebView2 may show its own); `cargo audit`; `zizmor`

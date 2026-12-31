@@ -1,7 +1,11 @@
 //! Connects to a scripted server over real TLS (`SPEC.md` 3.2 and 3.5).
 
+#[cfg(target_os = "linux")]
+use std::env;
 use std::io::{self, ErrorKind, Read, Write};
 use std::net::{Ipv4Addr, Shutdown, TcpListener};
+#[cfg(target_os = "linux")]
+use std::process::Command;
 use std::thread::{self, sleep};
 use std::time::Duration;
 
@@ -31,7 +35,7 @@ fn connect_within(limits: Limits, address: &str, certificate: &str) -> Result<St
     electrum::connect(address, certificate, limits).map(|c| c.server_name().to_owned())
 }
 
-/// Limits that a test about a slow server can afford to reach.
+/// Limits that a test about a slow server, or one that should never be reached, can afford to hit.
 fn impatient() -> Limits {
     Limits {
         answer_time: Duration::from_millis(300),
@@ -188,7 +192,27 @@ fn refuses_a_file_with_a_private_key_in_it() {
 }
 
 #[test]
-fn refuses_any_address_but_loopback_before_connecting() {
+fn says_which_addresses_it_accepts() {
+    let refusal = connect("8.8.8.8:50002", Identity::new().pem()).unwrap_err();
+
+    assert_eq!(refusal, Refusal::Address);
+    let words = refusal.to_string();
+    for accepted in [
+        "127.x.x.x",
+        "[::1]",
+        "localhost",
+        "10.x.x.x",
+        "172.16.x.x to 172.31.x.x",
+        "192.168.x.x",
+        "100.64.x.x to 100.127.x.x",
+        "[fc...] or [fd...]",
+    ] {
+        assert!(words.contains(accepted), "{accepted} is not in: {words}");
+    }
+}
+
+#[test]
+fn refuses_any_other_address_before_connecting() {
     let identity = Identity::new();
     // Linux and macOS take 0.0.0.0 for this computer, so an attempt would show up here.
     let (listener, address) = listen();
@@ -200,13 +224,83 @@ fn refuses_any_address_but_loopback_before_connecting() {
         "[::]",
         "[::ffff:0.0.0.0]",
         "8.8.8.8",
-        "192.168.1.1",
+        "[::ffff:8.8.8.8]",
+        "169.254.1.1",
+        "[2001:4860:4860::8888]",
     ] {
-        let answer = connect(&format!("{host}:{port}"), identity.pem());
+        let answer = connect_within(impatient(), &format!("{host}:{port}"), identity.pem());
         assert_eq!(answer, Err(Refusal::Address), "{host}");
     }
     let nobody = listener.accept().expect_err("nobody connected");
     assert_eq!(nobody.kind(), ErrorKind::WouldBlock);
+}
+
+#[test]
+fn refuses_names_without_looking_them_up() {
+    // `a_refused_address_causes_no_connection_and_no_lookup` shows that none is looked up.
+    let identity = Identity::new();
+    for name in ["example.com", "localhost.example.com", "node.local", "node"] {
+        for typed in [format!("{name}:50002"), name.to_owned()] {
+            let answer = connect_within(impatient(), &typed, identity.pem());
+            assert_eq!(answer, Err(Refusal::Address), "{typed}");
+        }
+    }
+}
+
+#[test]
+fn takes_localhost_for_this_computer() {
+    let identity = Identity::new();
+    let server = Server::named(&identity, "Scripted 1.0");
+    let address = server.address().replace("127.0.0.1", "localhost");
+
+    let name = connect(&address, identity.pem());
+
+    assert_eq!(name, Ok("Scripted 1.0".to_owned()));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn does_not_look_up_localhost() {
+    let trace = trace_of("openat", "takes_localhost_for_this_computer");
+
+    // Every program opens some files. A lookup opens at least one of these two.
+    assert!(trace.contains("openat("), "{trace:?}");
+    assert!(!trace.contains("/etc/hosts"), "{trace}");
+    assert!(!trace.contains("/etc/nsswitch.conf"), "{trace}");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_refused_address_causes_no_connection_and_no_lookup() {
+    // Connecting takes the first of these calls, and a name lookup takes the others as well.
+    let calls = "connect,sendto,sendmsg,sendmmsg";
+    // First a test that does connect, to know that the trace would show it.
+    let trace = trace_of(calls, "says_when_nothing_answers");
+    assert!(trace.contains("connect("), "{trace:?}");
+
+    for test in [
+        "refuses_any_other_address_before_connecting",
+        "refuses_names_without_looking_them_up",
+    ] {
+        assert_eq!(trace_of(calls, test), "", "{test}");
+    }
+}
+
+/// Runs one test of this file again, under `strace`, and returns those of its system calls that are
+/// in `calls`. Fails without `strace`.
+#[cfg(target_os = "linux")]
+fn trace_of(calls: &str, test: &str) -> String {
+    let run = Command::new("strace")
+        .args(["-f", "-qqq", "-e", "signal=none"])
+        .args(["-e", &format!("trace={calls}")])
+        .arg(env::current_exe().expect("this test program"))
+        .args(["--exact", test])
+        .output()
+        .expect("strace did not start, is it installed?");
+    let report = String::from_utf8_lossy(&run.stdout);
+    assert!(report.contains("1 passed"), "{test}: {report}");
+    // strace writes to the error output, which a test that passes leaves empty.
+    String::from_utf8_lossy(&run.stderr).into_owned()
 }
 
 #[test]
